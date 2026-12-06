@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-paper: #f8f8f2;
+  --color-surface: #fffefa;
+  --color-surface-tint: #f1f3ec;
+  --color-ink: #183e34;
+  --color-ink-muted: #4b6158;
+  --color-ink-soft: #6f8179;
+  --color-rule: #d8ded2;
+  --color-rule-strong: #c0cab9;
+  --color-forest: #183e34;
+  --color-forest-hover: #123028;
+  --color-ochre: #b57c14;
+  --color-ochre-soft: #f6ecd5;
+  --color-terracotta: #943e2c;
+  --color-terracotta-soft: #f7e6e1;
+  --color-slate-blue: #2e5972;
+  --color-slate-blue-soft: #e3eef4;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+    letter-spacing: -0.02em;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-forest);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Editorial Markdown styling for Local Walking Brief */
+.atlas-prose {
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+  line-height: 1.62;
+}
+
+.atlas-prose h1,
+.atlas-prose h2,
+.atlas-prose h3,
+.atlas-prose h4 {
+  font-family: var(--font-display);
+  color: var(--color-ink);
+  font-weight: 600;
+  margin-top: 1.15em;
+  margin-bottom: 0.4em;
+  line-height: 1.25;
+}
+
+.atlas-prose h2 {
+  font-size: 1.1rem;
+}
+
+.atlas-prose h3 {
+  font-size: 1rem;
+}
+
+.atlas-prose p {
+  margin-bottom: 0.75em;
+}
+
+.atlas-prose ul,
+.atlas-prose ol {
+  padding-left: 1.25rem;
+  margin-bottom: 0.85em;
+}
+
+.atlas-prose ul {
+  list-style-type: disc;
+}
+
+.atlas-prose ol {
+  list-style-type: decimal;
+}
+
+.atlas-prose li {
+  margin-bottom: 0.35em;
+}
+
+.atlas-prose strong {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.atlas-prose a {
+  color: var(--color-forest);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

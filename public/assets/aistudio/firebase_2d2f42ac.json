@@ -1,0 +1,5 @@
+{
+  "database": {"rules":"database.rules.json"},
+  "hosting": {"public":"public","ignore":["firebase.json","**/.*","**/node_modules/**"],"headers":[{"source":"/field-atlas-sw.js","headers":[{"key":"Cache-Control","value":"no-cache"}]},{"source":"**","headers":[{"key":"Referrer-Policy","value":"strict-origin-when-cross-origin"},{"key":"X-Content-Type-Options","value":"nosniff"}]}]},
+  "emulators":{"auth":{"port":9099},"database":{"port":9000},"hosting":{"port":5000}}
+}

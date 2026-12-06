@@ -1,0 +1,65 @@
+// Run against the local Auth and Realtime Database emulators only.
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+const project='demo-field-atlas', room=randomBytes(24).toString('hex');
+async function signIn(){
+ const res=await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"returnSecureToken":true}'});
+ assert.ok(res.ok);return res.json();
+}
+const [a,b,c]=await Promise.all([signIn(),signIn(),signIn()]);
+async function req(path,action,user,body,extra={}) {
+ const url=new URL('http://127.0.0.1:9000/'+path+'.json');
+ url.searchParams.set('ns',project+'-default-rtdb');if(user)url.searchParams.set('auth',user.idToken);
+ Object.entries(extra).forEach(([k,v])=>url.searchParams.set(k,v));
+ return fetch(url,{method:action,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+}
+const at='convoys/'+room;
+const yes=async result=>{const r=await result;assert.ok(r.ok,await r.text());};
+const no=async result=>{const r=await result;assert.ok([401,403].includes(r.status),'Expected denied, got '+r.status);};
+const profile={name:'A',make:'Toyota',driver:'Host',color:'#124032',people:'',dest:'',coord:''};
+await yes(req(at+'/meta','PUT',a,{host:a.localId,until:Date.now()+86400000,name:'Group site',coord:'-1.9,30.1'}));
+await yes(req(at+'/cars/'+a.localId,'PUT',a,profile));
+await no(req('convoys','GET',a));await no(req(at+'/cars','GET',c));await no(req(at+'/cars','GET',null));
+await yes(req(at+'/cars/'+b.localId,'PUT',b,{...profile,name:'B',driver:'Other driver',dest:'Partner site',coord:'-1.8,30.2'}));
+await yes(req(at+'/cars','GET',a));await yes(req(at+'/cars','GET',b));
+await no(req(at+'/cars/'+b.localId,'PUT',a,profile));
+await no(req(at+'/meta/name','PUT',b,'Changed'));await yes(req(at+'/meta/name','PUT',a,'New site'));
+const spacing={head:b.localId,tail:a.localId,reference:'tail',warningKm:1,limitKm:2,reportSec:10,repeatSec:60,audience:'head',voice:true};
+await yes(req(at+'/meta/spacing','PUT',a,spacing));
+await no(req(at+'/meta/spacing','PUT',b,{...spacing,limitKm:3}));
+await no(req(at+'/meta/spacing','PUT',a,{...spacing,warningKm:3}));
+await no(req(at+'/meta/spacing','PUT',a,{...spacing,reportSec:1}));
+await no(req(at+'/meta/spacing','PUT',a,{...spacing,head:a.localId}));
+const fix={lat:-1.94,lng:30.06,time:Date.now()};
+await yes(req(at+'/fixes/'+a.localId,'PUT',a,fix));await no(req(at+'/fixes/'+b.localId,'PUT',a,fix));
+await no(req(at+'/fixes/'+a.localId,'PUT',a,{...fix,lat:100}));await yes(req(at+'/fixes','GET',b));
+const msg={from:a.localId,text:'Stopping soon',time:{'.sv':'timestamp'}};
+await yes(req(at+'/chat/m1','PUT',a,msg));await no(req(at+'/chat/m1','PUT',a,msg));await no(req(at+'/chat/m2','PUT',b,msg));
+await yes(req(at+'/chat','GET',b,undefined,{orderBy:'"$key"',limitToLast:'60'}));await no(req(at+'/chat','GET',b));
+const place={name:'Guesthouse',kind:'stay',address:'Lake road',note:'Space for four cars',from:b.localId,time:{'.sv':'timestamp'},lat:-1.9,lng:30.1};
+await yes(req(at,'PATCH',b,{'suggestions/s1':place,'chat/s1':{...msg,from:b.localId,text:'Suggested an overnight stay at Guesthouse.'}}));
+await yes(req(at+'/suggestions','GET',a,undefined,{orderBy:'"$key"',limitToLast:'60'}));
+await no(req(at+'/suggestions','GET',c,undefined,{orderBy:'"$key"',limitToLast:'60'}));
+await no(req(at+'/suggestions/s2','PUT',a,place));
+await no(req(at+'/suggestions/s2','PUT',b,{...place,lng:null}));
+await no(req(at+'/suggestions/s2','PUT',b,{...place,kind:'other'}));
+await no(req(at+'/suggestions/s1/name','PUT',b,'Change'));
+await yes(req(at+'/suggestions/s1','DELETE',a));
+await yes(req(at,'PATCH',b,{['cars/'+b.localId+'/stopping']:{'.sv':'timestamp'},'chat/s2':{...msg,from:b.localId,text:'Stopping.'}}));
+await no(req(at+'/cars/'+b.localId+'/stopping','DELETE',a));
+await no(req(at+'/cars/'+b.localId+'/stopping','PUT',b,'yes'));
+await yes(req(at+'/cars/'+b.localId+'/stopping','DELETE',b));
+const report={from:a.localId,kind:'flooding',lat:-1.94,lng:30.06,note:'Eastbound at the bridge',seen:Date.now()};
+await yes(req(at+'/reports/r1','PUT',a,report));
+await yes(req(at+'/reports','GET',b,undefined,{orderBy:'"$key"',limitToLast:'100'}));
+await no(req(at+'/reports','GET',c,undefined,{orderBy:'"$key"',limitToLast:'100'}));
+await no(req(at+'/reports/r2','PUT',b,report));
+await no(req(at+'/reports/r3','PUT',a,{...report,confirmations:{fake:true}}));
+await no(req(at+'/reports/r1/kind','PUT',b,'traffic'));
+await no(req(at+'/reports/r1/confirmations/'+a.localId,'PUT',a,true));
+await yes(req(at+'/reports/r1/confirmations/'+b.localId,'PUT',b,true));
+await no(req(at+'/reports/r1','DELETE',b));
+await yes(req(at+'/reports/r1','DELETE',a));
+await no(req(at,'DELETE',b));await yes(req(at,'PATCH',b,{['cars/'+b.localId]:null,['fixes/'+b.localId]:null}));await no(req(at+'/cars','GET',b));
+await yes(req(at,'DELETE',a));
+console.log('Two cars, private rooms, shared and individual destinations, GPS, attribution, bounded chat, leave and end verified.');

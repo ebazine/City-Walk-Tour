@@ -1,0 +1,6 @@
+{
+  "name": "Field Atlas — City Walk",
+  "description": "A walkable half-day city tour assistant powered by real-time Google Maps data that sequences nearby landmarks, cafes, and viewpoints to fit your time budget.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
